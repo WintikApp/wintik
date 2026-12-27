@@ -5,9 +5,15 @@
 <p align="center"><b>Windows games on your Mac. Free.</b><br>
 A free, open-source alternative to CrossOver for Macs with Apple silicon.</p>
 
-<p align="center"><a href="https://github.com/WintikApp/wintik/releases/latest"><b>Download</b></a> · <a href="README.ru.md">На русском</a> · <a href="https://ko-fi.com/wintik">Support</a></p>
+<p align="center">
+<a href="https://github.com/WintikApp/wintik/releases/latest/download/Wintik.dmg"><img src="docs/button-download.png" height="44" alt="Download for Mac"></a>
+<a href="https://wintik.app/"><img src="docs/button-site.png" height="44" alt="Website: wintik.app"></a>
+<a href="https://ko-fi.com/wintik"><img src="docs/button-beer.png" height="44" alt="Buy me a beer"></a>
+</p>
 
-![Wintik's library: a big picture of a game with a Play button, and covers of other games below](docs/library.webp)
+<p align="center"><b>English</b> · <a href="README.ru.md">Русский</a></p>
+
+![Wintik's library: Heroes of Might & Magic III with a Play button, and covers of Grand Theft Auto IV, Need for Speed, Counter-Strike and other games below](docs/library.webp)
 
 ## Start playing
 
@@ -68,6 +74,11 @@ To work, it contacts GitHub (its engine and updates) and Steam (the installer an
 Press **Report a Problem** in the app: a short form opens, no account needed. Or open an
 [issue](https://github.com/WintikApp/wintik/issues).
 
+## Buy me a beer
+
+Wintik is free and stays free. If it got your old favourite running,
+[buy me a beer](https://ko-fi.com/wintik). Coffee counts too.
+
 ## Build it yourself
 
 You need a Mac with Apple silicon, macOS 15 or later and Apple's Command Line Tools (`xcode-select --install`).
@@ -94,4 +105,4 @@ Wintik stands on [Wine](https://www.winehq.org), [DXMT](https://github.com/3Shai
 [GPL-3.0](LICENSE); third-party parts keep their own licences.
 
 Wintik is not affiliated with CodeWeavers, Microsoft, Valve or Apple. CrossOver is a trademark of CodeWeavers,
-Windows of Microsoft, Steam of Valve, Mac of Apple.
+Windows of Microsoft, Steam of Valve, Mac of Apple. Game covers in the pictures belong to their publishers.

@@ -5,9 +5,15 @@
 <p align="center"><b>Windows-игры на твоём Mac. Бесплатно.</b><br>
 Бесплатная альтернатива CrossOver с открытым кодом для Mac на чипах Apple.</p>
 
-<p align="center"><a href="https://github.com/WintikApp/wintik/releases/latest"><b>Скачать</b></a> · <a href="README.md">In English</a> · <a href="https://ko-fi.com/wintik">Поддержать</a></p>
+<p align="center">
+<a href="https://github.com/WintikApp/wintik/releases/latest/download/Wintik.dmg"><img src="docs/button-download-ru.png" height="44" alt="Скачать для Mac"></a>
+<a href="https://wintik.app/ru/"><img src="docs/button-site.png" height="44" alt="Сайт: wintik.app"></a>
+<a href="https://ko-fi.com/wintik"><img src="docs/button-beer-ru.png" height="44" alt="Угости меня пивом"></a>
+</p>
 
-![Библиотека Wintik: большая картинка игры с кнопкой Play, ниже обложки других игр](docs/library.webp)
+<p align="center"><a href="README.md">English</a> · <b>Русский</b></p>
+
+![Библиотека Wintik: Heroes of Might & Magic III с кнопкой «Играть», ниже обложки Grand Theft Auto IV, Need for Speed, Counter-Strike и других игр](docs/library-ru.webp)
 
 ## Как начать играть
 
@@ -67,6 +73,11 @@ DirectX 12 экспериментальный и требует бесплатн
 
 Нажми в приложении **«Сообщить о проблеме»**: откроется короткая форма, аккаунт не нужен. Или создай
 [issue](https://github.com/WintikApp/wintik/issues).
+
+## Угости меня пивом
+
+Wintik бесплатный и таким останется. Если благодаря ему у тебя снова пошла любимая старая игра,
+[угости меня пивом](https://ko-fi.com/wintik). Кофе тоже подойдёт.
 
 ## Сборка, благодарности и лицензия
 
