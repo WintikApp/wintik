@@ -6,6 +6,7 @@ Type a name and see how the game works in Wintik. We’ll also show other games 
 
 | Game | Tested on | How it runs |
 | --- | --- | --- |
+| **[93, Kuindzhi](https://store.steampowered.com/app/4275420/)**<br>[How to play on Mac](https://wintik.app/games/93-kuindzhi/index.md) | Mac with an M1 chip, 16 GB of memory. Tested: December 2026 | **Works**. On low graphics settings, sound works |
 | **[Age of Empires II: Definitive Edition](https://store.steampowered.com/app/813780/)**<br>[How to play on Mac](https://wintik.app/games/age-of-empires-ii-definitive-edition/index.md) | Mac with an M1 chip, 16 GB of memory. There has also been an official Mac version since May 2026, it needs macOS 15.7. Tested: December 2026 | **Great**. No lag, sound works. With Wintik’s speed-up on, play single player only: online play could cost you your account |
 | **[Call of Duty: Modern Warfare 3 (2011)](https://store.steampowered.com/app/42680/)**<br>[How to play on Mac](https://wintik.app/games/call-of-duty-modern-warfare-3-2011/index.md) | Mac with an M1 chip, 16 GB of memory. Multiplayer hasn’t been tested. Modern Warfare III from 2023 is a different game. Tested: December 2026 | **Works**. We tested the campaign, no speed-up needed |
 | **[Command & Conquer Generals Zero Hour](https://store.steampowered.com/app/2732960/)** | Mac mini with an M2 Pro chip, 16 GB of memory. We haven’t run it ourselves. Tested: December 2026 | **Works**. One player told us so, with nothing about sound or speed |
