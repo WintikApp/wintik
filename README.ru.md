@@ -34,6 +34,7 @@
 | Call of Duty: Modern Warfare 3 (2011), кампания | Работает. Мультиплеер не проверяли |
 | Command & Conquer Generals Zero Hour | Работает: так ответил игрок с M2 Pro и 16 ГБ. Сами мы её не запускали |
 | Command & Conquer Remastered Collection | Отлично |
+| Contraband Police | Отлично |
 | Cossacks 3 | Работает, с ускорением |
 | Counter-Strike 1.6 | Отлично |
 | Grand Theft Auto IV: The Complete Edition | Запускается, но на нашем Mac с M1 и 16 ГБ подтормаживает. На более мощных не проверяли. Сначала откроется лаунчер Rockstar |

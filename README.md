@@ -34,6 +34,7 @@ Not every game does. Unless noted, these were started and played by a person on 
 | Call of Duty: Modern Warfare 3 (2011), campaign | Works. Multiplayer isn't tested |
 | Command & Conquer Generals Zero Hour | Works, as a player with an M2 Pro and 16 GB told us. We haven't run it ourselves |
 | Command & Conquer Remastered Collection | Great |
+| Contraband Police | Great |
 | Cossacks 3 | Works, with the speed-up |
 | Counter-Strike 1.6 | Great |
 | Grand Theft Auto IV: The Complete Edition | Runs, but lags on the M1 Mac with 16 GB we tested on. Newer Macs aren't tested. Rockstar's launcher opens first |
