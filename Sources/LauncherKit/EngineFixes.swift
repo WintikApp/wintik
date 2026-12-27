@@ -24,11 +24,11 @@ public struct EngineFixes: Sendable {
     func prepareAoE2() throws {
         let fm = FileManager.default, copy = engine.paths.engine.appending(path: "aoe2/Wine")
         guard fm.fileExists(atPath: engine.wineRoot.path), fm.fileExists(atPath: source.path) else { return }
-        if !fm.fileExists(atPath: copy.path) {
+        if !engine.sharesPrograms(with: copy) {
             let partial = engine.paths.engine.appending(path: "aoe2.partial", directoryHint: .isDirectory)
             try? fm.removeItem(at: partial)
             try fm.createDirectory(at: partial, withIntermediateDirectories: true)
-            try fm.copyItem(at: engine.wineRoot, to: partial.appending(path: "Wine"))
+            try engine.copyWine(to: partial.appending(path: "Wine"))
             try? fm.removeItem(at: copy.deletingLastPathComponent())
             try fm.moveItem(at: partial, to: copy.deletingLastPathComponent())
         }

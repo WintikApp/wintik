@@ -11,7 +11,43 @@ public struct D3DMetal: Sendable {
         FileManager.default.fileExists(atPath: paths.d3dmetal.appending(path: "external/D3DMetal.framework").path)
     }
 
-    public func remove() throws { try FileManager.default.removeItem(at: paths.d3dmetal) }
+    public func remove() throws {
+        try FileManager.default.removeItem(at: paths.d3dmetal)
+        try? FileManager.default.removeItem(at: engineCopy)
+    }
+
+    // MARK: Its own engine
+
+    /// A second engine that holds Apple's files where Wine looks for its own, the layout Apple
+    /// describes. Only games that use DirectX 12 run on it; the others never meet those files.
+    private var engineCopy: URL { paths.engine.appending(path: "d3dmetal", directoryHint: .isDirectory) }
+    var wineRoot: URL { engineCopy.appending(path: "Wine", directoryHint: .isDirectory) }
+    var wine: URL { wineRoot.appending(path: "bin/wine") }
+    /// Wine loads Apple's library from this path and from nowhere else.
+    var sharedLibrary: URL { wineRoot.appending(path: "lib/external/libd3dshared.dylib") }
+
+    /// On APFS the copy takes almost no space. A new engine replaces it together with the first.
+    func prepareEngine(_ engine: Engine) throws {
+        let fm = FileManager.default
+        guard isInstalled, fm.fileExists(atPath: engine.wineRoot.path), !engine.sharesPrograms(with: wineRoot) else { return }
+        let partial = paths.engine.appending(path: "d3dmetal.partial", directoryHint: .isDirectory)
+        try? fm.removeItem(at: partial)
+        try fm.createDirectory(at: partial, withIntermediateDirectories: true)
+        let root = partial.appending(path: "Wine"), lib = root.appending(path: "lib")
+        try engine.copyWine(to: root)
+        try? fm.removeItem(at: lib.appending(path: "external"))
+        try fm.copyItem(at: paths.d3dmetal.appending(path: "external"), to: lib.appending(path: "external"))
+        for arch in ["x86_64-windows", "x86_64-unix"] {
+            let from = paths.d3dmetal.appending(path: "wine/\(arch)"), to = lib.appending(path: "wine/\(arch)")
+            for name in try fm.contentsOfDirectory(atPath: from.path) {
+                // The links in x86_64-unix point to ../../external, which is right here too.
+                try? fm.removeItem(at: to.appending(path: name))
+                try fm.copyItem(at: from.appending(path: name), to: to.appending(path: name))
+            }
+        }
+        try? fm.removeItem(at: engineCopy)
+        try fm.moveItem(at: partial, to: engineCopy)
+    }
 
     /// `consent` shows Apple's licence and returns whether the person agrees; if not, this throws `CancellationError`.
     public func importImage(_ dmg: URL, consent: @escaping @Sendable (String) async -> Bool) async throws {
@@ -48,5 +84,6 @@ public struct D3DMetal: Sendable {
         for name in ["external", "wine"] { try fm.copyItem(at: lib.appending(path: name), to: staging.appending(path: name)) }
         try? fm.removeItem(at: paths.d3dmetal)
         try fm.moveItem(at: staging, to: paths.d3dmetal)
+        try? fm.removeItem(at: engineCopy)
     }
 }

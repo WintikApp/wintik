@@ -97,6 +97,7 @@ struct GameSheet: View {
     @ViewState private var game: Game
     @ViewState private var confirming = false
     @ViewState private var speedUp: SpeedUp?
+    @ViewState private var canUseD3DMetal = false
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var art: ArtStore
     @Environment(\.dismiss) private var dismiss
@@ -119,6 +120,11 @@ struct GameSheet: View {
                         Text("Wine").tag(Renderer.wine)
                     }
                     .labelsHidden().fixedSize()
+                }
+            }
+            if canUseD3DMetal {
+                SheetRow(title: "DirectX 12", note: L("Try it if a new game is too dark or won’t start. Takes effect when the game starts again.")) {
+                    Toggle("", isOn: $game.usesD3DMetal).labelsHidden().toggleStyle(.switch)
                 }
             }
             if game.isStore {
@@ -155,7 +161,10 @@ struct GameSheet: View {
                 Button(L("Done")) { model.save(game); dismiss() }.buttonStyle(PrimaryButton()).keyboardShortcut(.defaultAction)
             }
         }
-        .task { speedUp = await model.service.speedUp(for: game) }
+        .task {
+            speedUp = await model.service.speedUp(for: game)
+            canUseD3DMetal = await model.service.canUseD3DMetal(game)
+        }
         .confirmationDialog(L("Delete “%@”?", game.title), isPresented: $confirming) {
             Button(L("Delete"), role: .destructive) { dismiss(); model.remove(game) }
         } message: {

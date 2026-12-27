@@ -40,6 +40,9 @@ public struct Shims: Sendable {
     /// The folder of Age of Empires II, if the person wants its fix.
     func helpAoE2(_ folders: [URL]) throws { try note(folders, in: Self.aoe2List) }
 
+    /// The folders of Steam's games that use Apple's DirectX 12.
+    func useD3DMetal(_ folders: [URL]) throws { try note(folders, in: "d3dmetal.txt") }
+
     /// Whether this macOS has a Rosetta that `softfault` knows. With any other it would not start the game at all.
     var canHelpAoE2: Bool {
         let p = Process()

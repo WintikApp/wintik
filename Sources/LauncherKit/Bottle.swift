@@ -74,13 +74,14 @@ public struct Bottle: Sendable {
         case .dxmt: overrides.append("dxgi,d3d11,d3d10core=n,b")
         case .dxvk: overrides.append("d3d11,d3d10core=n,b;dxgi=b")   // this DXVK build runs on Wine's own dxgi
         case .d3dmetal?:
-            overrides.append("dxgi,d3d10,d3d11,d3d12=b")
-            env["WINEDLLPATH_PREPEND"] = engine.paths.d3dmetal.appending(path: "wine").path
+            overrides.append("dxgi,d3d10,d3d10core,d3d11,d3d12,d3d12core=b")
+            env["CX_APPLEGPTK_LIBD3DSHARED_PATH"] = D3DMetal(paths: engine.paths).sharedLibrary.path
         // Say "builtin" outright: another translator's files may be left from an earlier run.
         case .auto, .wine: overrides.append("dxgi,d3d11,d3d10core=b")
         case nil: break   // the bottle's registry decides per program, see `prepareForSteam`
         }
         env["WINEDLLOVERRIDES"] = overrides.joined(separator: ";")
+        env["GST_REGISTRY"] = engine.pluginList.path
         env["DXVK_ASYNC"] = "1"
         env["DXVK_LOG_LEVEL"] = "none"
         env["STEAM_DISABLE_CEF_SANDBOX"] = "1"
@@ -115,7 +116,9 @@ public struct Bottle: Sendable {
         try createIfNeeded()
         try await hideCrashWindow()
         try apply(renderer)
-        return try await Shell.run(engine.wine.path, args, env: environment(renderer: renderer), cwd: cwd, log: log).code
+        let metal = D3DMetal(paths: engine.paths)
+        if renderer == .d3dmetal { try metal.prepareEngine(engine) }
+        return try await Shell.run((renderer == .d3dmetal ? metal.wine : engine.wine).path, args, env: environment(renderer: renderer), cwd: cwd, log: log).code
     }
 
     // MARK: Steam

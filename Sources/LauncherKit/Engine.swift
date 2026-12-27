@@ -29,6 +29,41 @@ public struct Engine: Sendable {
     public var wineRoot: URL { libraries.appending(path: "Wine", directoryHint: .isDirectory) }
     public var wine: URL { wineRoot.appending(path: "bin/wine") }
     public var wineserver: URL { wineRoot.appending(path: "bin/wineserver") }
+
+    // MARK: Engines for single games
+
+    /// A second Wine that some game needs changed. The Windows files are the very same ones, by hard
+    /// link: wineserver gives every file its own place in memory, and Steam's overlay goes into a game
+    /// at the address `kernel32.dll` has in Steam. With a copy of that file the game crashes at once.
+    /// Whoever changes one of these files must put a new one in its place, never write into it.
+    func copyWine(to copy: URL) throws {
+        let fm = FileManager.default
+        try fm.copyItem(at: wineRoot, to: copy)
+        var shared = Self.windowsFolders + ["lib/gstreamer-1.0"]
+        // macOS checks every library once, about a second each: a copy would be checked all over again
+        // while the game shows its first video.
+        shared += ((try? fm.contentsOfDirectory(atPath: wineRoot.appending(path: "lib").path)) ?? []).filter { $0.contains(".dylib") }.map { "lib/\($0)" }
+        for name in shared where fm.fileExists(atPath: wineRoot.appending(path: name).path) {
+            try fm.removeItem(at: copy.appending(path: name))
+            try fm.linkItem(at: wineRoot.appending(path: name), to: copy.appending(path: name))
+        }
+    }
+
+    /// GStreamer's list of its plugins, which names them by path. Each engine keeps its own, or
+    /// a game on another engine would wait for a new list; Shim/x87.c knows the same name.
+    var pluginList: URL { paths.engine.appending(path: "gstreamer.bin") }
+
+    /// Whether `copy` was made from this engine by `copyWine`; earlier versions made plain copies.
+    func sharesPrograms(with copy: URL) -> Bool {
+        func number(_ root: URL) -> UInt64? {
+            let file = root.appending(path: "\(Self.windowsFolders[0])/kernel32.dll")
+            return (try? FileManager.default.attributesOfItem(atPath: file.path))?[.systemFileNumber] as? UInt64
+        }
+        guard let own = number(wineRoot) else { return false }
+        return own == number(copy)
+    }
+
+    private static let windowsFolders = ["lib/wine/x86_64-windows", "lib/wine/i386-windows"]
     private var stamp: URL { paths.engine.appending(path: "version") }
 
     public var installedVersion: String? {

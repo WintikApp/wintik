@@ -144,6 +144,7 @@
 "Steam is saving its settings" = "Steam сохраняет настройки";
 "%@ will close too. Save your game first." = "Вместе с ним закроется игра: %@. Сначала сохранитесь в ней.";
 "Speed up an old game" = "Ускорить старую игру";
+"Try it if a new game is too dark or won’t start. Takes effect when the game starts again." = "Попробуйте, если в новой игре слишком темно или она не запускается. Сработает при следующем запуске игры.";
 "Try it if an old game is slow. Takes effect when the game starts again." = "Попробуйте, если старая игра тормозит. Сработает при следующем запуске игры.";
 "“%@” crashed" = "«%@»: игра вылетела";
 "Something in the game broke, and it closed. Send us the log and we’ll see why. No account needed." = "Внутри игры что-то сломалось, и она закрылась. Отправьте нам лог, и мы посмотрим почему. Без регистрации.";

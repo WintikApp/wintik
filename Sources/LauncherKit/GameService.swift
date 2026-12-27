@@ -130,7 +130,9 @@ public actor GameService {
         let bottle = Bottle(id: game.bottle, engine: engine)
         let steam = SteamLibrary(bottle: bottle.url)
         let hasD3DMetal = D3DMetal(paths: paths).isInstalled
-        let extra = game.launchArguments
+        // Apple's file may have come or gone since the last note.
+        if game.steamAppID != nil { try Self.noteSpeedUps(games, engine) }
+        let extra = game.launchArguments(hasD3DMetal: hasD3DMetal)
         let logFile = log(of: game)
         let started = Date()
         cancelled.remove(id)
@@ -268,11 +270,12 @@ public actor GameService {
     }
 
     private static func settings(_ game: Game, metal: Bool) -> String {
-        var graphics = "DXMT, chosen by Steam’s bottle"
+        var graphics = game.usesD3DMetal && metal ? "D3DMetal" : "DXMT, chosen by Steam’s bottle"
         if case .program(let path) = game.source {
             graphics = "\(RendererChoice.resolve(game.renderer, program: URL(filePath: path), hasD3DMetal: metal).rawValue), set to \(game.renderer.rawValue)"
         }
-        return "Graphics: \(graphics)\nSpeed-up: \(game.isFaster ? "on" : "off")\nLaunch options: \(game.launchArguments.isEmpty ? "none" : game.launchArguments.joined(separator: " "))"
+        let options = game.launchArguments(hasD3DMetal: metal).joined(separator: " ")
+        return "Graphics: \(graphics)\nSpeed-up: \(game.isFaster ? "on" : "off")\nLaunch options: \(options.isEmpty ? "none" : options)"
     }
 
     public nonisolated func isRunning(_ game: Game) -> Bool { !processes(of: game).isEmpty }
@@ -361,7 +364,8 @@ public actor GameService {
     /// Notes the chosen games where every starting program looks.
     private static func noteSpeedUps(_ games: [Game], _ engine: Engine) throws {
         let fast = games.filter(\.isFaster), shims = Shims(paths: engine.paths)
-        let steam = SteamLibrary(bottle: engine.paths.bottle(steamBottle)), apps = fast.isEmpty ? [] : steam.apps()
+        let metal = D3DMetal(paths: engine.paths), modern = metal.isInstalled ? games.filter(\.usesD3DMetal) : []
+        let steam = SteamLibrary(bottle: engine.paths.bottle(steamBottle)), apps = fast.isEmpty && modern.isEmpty ? [] : steam.apps()
         func folders(aoe2: Bool) -> [URL] {
             fast.filter { ($0.steamAppID == SpeedUp.aoe2AppID) == aoe2 }.compactMap { folder(of: $0, steam, apps) }
         }
@@ -370,11 +374,19 @@ public actor GameService {
         if !aoe2.isEmpty, !shims.canHelpAoE2 { aoe2 = [] }
         if !aoe2.isEmpty { try EngineFixes(engine: engine).prepareAoE2() }
         try shims.helpAoE2(aoe2)
+        if !modern.isEmpty { try metal.prepareEngine(engine) }
+        try shims.useD3DMetal(modern.compactMap { folder(of: $0, steam, apps) })
     }
 
     public nonisolated func speedUp(for game: Game) async -> SpeedUp? {
         if game.steamAppID == SpeedUp.aoe2AppID { return .aoe2 }
         return await is32Bit(game) ? .arithmetic : nil
+    }
+
+    /// Whether a game from Steam can be moved to Apple's DirectX 12, which is only for 64-bit programs.
+    public nonisolated func canUseD3DMetal(_ game: Game) async -> Bool {
+        guard game.steamAppID != nil, D3DMetal(paths: paths).isInstalled else { return false }
+        return await !is32Bit(game)
     }
 
     private nonisolated func is32Bit(_ game: Game) async -> Bool {

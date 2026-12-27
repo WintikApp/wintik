@@ -410,6 +410,7 @@ private let toolkitImage = ProcessInfo.processInfo.environment["LAUNCHER_TOOLKIT
     let paths = Paths(home: try scratch()), engine = Engine(paths: paths), fixes = try scratch(), fm = FileManager.default
     let d3d11 = engine.libraries.appending(path: "DXMT/x64/d3d11.dll"), unix = "lib/wine/x86_64-unix/ntdll.so"
     try touch(d3d11); try touch(engine.wineRoot.appending(path: unix))
+    try touch(engine.wineRoot.appending(path: "lib/wine/x86_64-windows/kernel32.dll"))
     try touch(fixes.appending(path: "x64/d3d11.dll"), 5); try touch(fixes.appending(path: "ntdll.so"), 7)
     let copy = paths.engine.appending(path: "aoe2/Wine/\(unix)"), shims = Shims(paths: paths)
 
@@ -420,16 +421,64 @@ private let toolkitImage = ProcessInfo.processInfo.environment["LAUNCHER_TOOLKIT
     try shims.helpAoE2([URL(filePath: "/Games/AoE2DE")])
     try EngineFixes(engine: engine, source: fixes).apply()
     #expect(try Data(contentsOf: copy).count == 7)
+    #expect(engine.sharesPrograms(with: paths.engine.appending(path: "aoe2/Wine")))
     #expect(try Data(contentsOf: engine.wineRoot.appending(path: unix)).count == 16)
+}
+
+@Test func directX12GetsAnEngineOfItsOwn() async throws {
+    let paths = Paths(home: try scratch()), engine = Engine(paths: paths), metal = D3DMetal(paths: paths), fm = FileManager.default
+    let dll = "wine/x86_64-windows/d3d12.dll", link = "wine/x86_64-unix/d3d12.so"
+    try touch(engine.wineRoot.appending(path: "lib/\(dll)"))
+    try touch(engine.wineRoot.appending(path: "lib/external/README"))
+    try touch(engine.wineRoot.appending(path: "lib/wine/x86_64-unix/ntdll.so"))
+    try touch(engine.wineRoot.appending(path: "lib/wine/x86_64-windows/kernel32.dll"))
+    try metal.prepareEngine(engine)
+    #expect(!fm.fileExists(atPath: metal.wineRoot.path))
+    // What 0.1.19 left behind: a plain copy, in which Steam's overlay crashes the game.
+    try fm.createDirectory(at: metal.wineRoot.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try fm.copyItem(at: engine.wineRoot, to: metal.wineRoot)
+    #expect(!engine.sharesPrograms(with: metal.wineRoot))
+
+    try touch(paths.d3dmetal.appending(path: dll), 5)
+    try touch(paths.d3dmetal.appending(path: "external/libd3dshared.dylib"), 7)
+    try touch(paths.d3dmetal.appending(path: "external/D3DMetal.framework/D3DMetal"))
+    try fm.createDirectory(at: paths.d3dmetal.appending(path: "wine/x86_64-unix"), withIntermediateDirectories: true)
+    try fm.createSymbolicLink(atPath: paths.d3dmetal.appending(path: link).path, withDestinationPath: "../../external/libd3dshared.dylib")
+    try metal.prepareEngine(engine)
+    #expect(try Data(contentsOf: metal.wineRoot.appending(path: "lib/\(dll)")).count == 5)
+    #expect(engine.sharesPrograms(with: metal.wineRoot))
+    #expect(try Data(contentsOf: metal.wineRoot.appending(path: "lib/\(link)")).count == 7)
+    #expect(try Data(contentsOf: engine.wineRoot.appending(path: "lib/\(dll)")).count == 16)
+    try metal.remove()
+    #expect(!fm.fileExists(atPath: metal.wineRoot.path))
 }
 
 @Test func knownGamesGetWhatTheyNeed() {
     var game = Game(title: "", source: .steamApp(id: 41070), bottle: "steam")
     game.arguments = "-a"
-    #expect(game.launchArguments == ["-a", "+gfx_strAPI", "OpenGL"])
+    #expect(game.launchArguments(hasD3DMetal: false) == ["-a", "+gfx_strAPI", "OpenGL"])
     game.arguments = "+gfx_strAPI Direct3D9"
-    #expect(game.launchArguments == ["+gfx_strAPI", "Direct3D9"])
-    #expect(Game(title: "", source: .steamApp(id: 1), bottle: "steam").launchArguments.isEmpty)
+    #expect(game.launchArguments(hasD3DMetal: false) == ["+gfx_strAPI", "Direct3D9"])
+    #expect(Game(title: "", source: .steamApp(id: 1), bottle: "steam").launchArguments(hasD3DMetal: false).isEmpty)
+    var modern = Game(title: "", source: .steamApp(id: 4275420), bottle: "steam")
+    #expect(modern.usesD3DMetal)
+    #expect(modern.launchArguments(hasD3DMetal: true) == ["-dx12"])
+    #expect(modern.launchArguments(hasD3DMetal: false).isEmpty)
+    modern.usesD3DMetal = false
+    #expect(!modern.usesD3DMetal && modern.launchArguments(hasD3DMetal: true).isEmpty)
+}
+
+@Test func coversAreFoundWhereSteamKeepsThem() throws {
+    let steam = SteamLibrary(bottle: try scratch()), cache = steam.root.appending(path: "appcache/librarycache")
+    let server = "https://shared.steamstatic.com/store_item_assets/steam/apps"
+    #expect(steam.sources(.cover, of: 7).map(\.absoluteString) == ["\(server)/7/library_600x900.jpg"])
+    let new = cache.appending(path: "7/ab12/library_capsule.jpg"), old = cache.appending(path: "8/library_600x900.jpg")
+    try touch(new); try touch(old)
+    #expect(steam.sources(.cover, of: 7).map(\.lastPathComponent) == ["library_600x900.jpg", "library_capsule_2x.jpg", "library_capsule.jpg", "library_capsule.jpg"])
+    #expect(steam.sources(.cover, of: 7)[1].absoluteString == "\(server)/7/ab12/library_capsule_2x.jpg")
+    #expect(steam.sources(.cover, of: 7).last?.resolvingSymlinksInPath().path == new.resolvingSymlinksInPath().path)
+    #expect(steam.sources(.cover, of: 8).map(\.isFileURL) == [false, true])
+    #expect(steam.sources(.hero, of: 8).count == 1)
 }
 
 @Test func crashesAreToldFromQuitting() async throws {

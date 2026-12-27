@@ -37,7 +37,33 @@ public struct SteamLibrary: Sendable {
         return App(id: id, name: name, folder: value("installdir") ?? "", installed: flags & 4 != 0)
     }
 
-    public static func coverURL(_ id: Int) -> URL { URL(string: "https://shared.steamstatic.com/store_item_assets/steam/apps/\(id)/library_600x900.jpg")! }
-    public static func heroURL(_ id: Int) -> URL { URL(string: "https://shared.steamstatic.com/store_item_assets/steam/apps/\(id)/library_hero.jpg")! }
+    public enum Picture: String, Sendable {
+        case cover = "library_600x900.jpg", hero = "library_hero.jpg"
+    }
+
+    /// Where to look for a game's picture, best first. Newer games keep theirs under an address nobody
+    /// can guess, and for some older ones the server has none left; Steam's own copy helps with both.
+    public func sources(_ picture: Picture, of id: Int) -> [URL] {
+        let server = URL(string: "https://shared.steamstatic.com/store_item_assets/steam/apps/\(id)")!
+        var found = [server.appending(path: picture.rawValue)]
+        guard let copy = copy(of: picture, id) else { return found }
+        let folder = copy.deletingLastPathComponent().lastPathComponent, name = copy.lastPathComponent
+        if folder != String(id) {
+            let address = server.appending(path: folder)
+            // Steam keeps a small cover; the server has it twice as large.
+            if name == "library_capsule.jpg" { found.append(address.appending(path: "library_capsule_2x.jpg")) }
+            found.append(address.appending(path: name))
+        }
+        return found + [copy]
+    }
+
+    /// The picture that the Steam client has already downloaded.
+    public func copy(of picture: Picture, _ id: Int) -> URL? {
+        let fm = FileManager.default, folder = root.appending(path: "appcache/librarycache/\(id)")
+        let inside = ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).sorted { $0.path < $1.path }
+        let names = picture == .cover ? [picture.rawValue, "library_capsule.jpg"] : [picture.rawValue]
+        return ([folder] + inside).flatMap { place in names.map { place.appending(path: $0) } }.first { fm.fileExists(atPath: $0.path) }
+    }
+
     public static let installer = URL(string: "https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe")!
 }

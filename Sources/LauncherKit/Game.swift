@@ -52,6 +52,13 @@ public struct Game: Codable, Identifiable, Hashable, Sendable {
         41070: ["+gfx_strAPI", "OpenGL"],   // Serious Sam 3: its menu stays black in Direct3D 9
     ]
 
+    /// Games known to need Apple's DirectX 12, a person tried each of them with it and without. All are
+    /// made with Unreal Engine, which may choose DirectX 11 by itself and so is told what to use.
+    private static let needsDirectX12: Set<Int> = [
+        4275420,   // 93, Kuindzhi: everything is black in DirectX 11
+    ]
+    private var needsDirectX12: Bool { steamAppID.map(Self.needsDirectX12.contains) ?? false }
+
     /// Old games known to need the faster arithmetic: a person tried each of them with it and without.
     private static let needsFasterMath: Set<Int> = [
         41070,     // Serious Sam 3
@@ -62,9 +69,18 @@ public struct Game: Codable, Identifiable, Hashable, Sendable {
     /// Whether the game is sped up, see `SpeedUp` and Shim/x87.c. The person's choice wins.
     public var isFaster: Bool { fasterMath ?? steamAppID.map(Self.needsFasterMath.contains) ?? false }
 
+    /// Whether a game from Steam runs on Apple's DirectX 12, if the person has added Apple's file.
+    /// Such games start with Steam's environment, so Shim/x87.c takes them there. The person's choice wins.
+    public var usesD3DMetal: Bool {
+        get { steamAppID != nil && (renderer == .d3dmetal || renderer == .auto && needsDirectX12) }
+        set { renderer = newValue ? .d3dmetal : needsDirectX12 ? .dxmt : .auto }
+    }
+
     /// The person's launch options, which win, and what the game is known to need.
-    var launchArguments: [String] {
-        let own = Shell.split(arguments), needed = steamAppID.flatMap { Self.needed[$0] } ?? []
+    func launchArguments(hasD3DMetal: Bool) -> [String] {
+        let own = Shell.split(arguments)
+        var needed = steamAppID.flatMap { Self.needed[$0] } ?? []
+        if hasD3DMetal, usesD3DMetal, needsDirectX12 { needed = ["-dx12"] }
         guard let option = needed.first, !own.contains(option) else { return own }
         return own + needed
     }

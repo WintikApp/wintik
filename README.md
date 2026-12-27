@@ -39,7 +39,7 @@ Not every game does. Unless noted, these were started and played by a person on 
 | Counter-Strike 1.6 | Great |
 | Grand Theft Auto IV: The Complete Edition | Runs, but lags on the M1 Mac with 16 GB we tested on. Newer Macs aren't tested. Rockstar's launcher opens first |
 | Heroes of Might & Magic III: HD Edition | Great |
-| 93, Kuindzhi | Works with sound, on low graphics settings on our M1 Mac |
+| 93, Kuindzhi | Works with sound, on low graphics settings on our M1 Mac. Needs DirectX 12 (see below), otherwise it is too dark |
 | Left 4 Dead 2 | Great |
 | MECCHA CHAMELEON | Great, online too |
 | Need for Speed: Most Wanted (2012) | Great, with the speed-up. Needs an EA account |
@@ -49,7 +49,8 @@ Not every game does. Unless noted, these were started and played by a person on 
 | Sleeping Dogs (2012) | Doesn't start because of Steam's copy protection |
 
 Often doesn't work: online games with anti-cheat. Not supported yet: Epic Games, GOG Galaxy and Battle.net.
-DirectX 12 is experimental and needs a free file from Apple; Settings shows which one.
+DirectX 12 is experimental and needs a free file from Apple; Settings shows which one. With that file added,
+Wintik turns DirectX 12 on by itself for 93, Kuindzhi; other 64-bit games have a switch in their settings.
 
 Your game isn't here? Try it. After you quit, Wintik asks whether it worked, and the answers help others.
 

@@ -15,11 +15,17 @@ final class ArtStore: ObservableObject {
     private func file(_ name: String) -> URL { paths.covers.appending(path: name) }
 
     func load(_ game: Game) {
-        guard art[game.id] == nil, loading.insert(game.id).inserted else { return }
+        guard art[game.id] == nil || hasNewCover(game), loading.insert(game.id).inserted else { return }
         Task {
             art[game.id] = await build(game)
             loading.remove(game.id)
         }
+    }
+
+    /// Steam gets a new game's pictures a little later than Wintik sees the game.
+    private func hasNewCover(_ game: Game) -> Bool {
+        guard let id = game.steamAppID, let known = art[game.id], known.cover == nil else { return false }
+        return SteamLibrary(bottle: paths.bottle(game.bottle)).copy(of: .cover, id) != nil
     }
 
     /// Pictures the person can choose for a game.
@@ -54,8 +60,9 @@ final class ArtStore: ObservableObject {
         var result = Art(tint: NSColor(srgbRed: 0.18, green: 0.35, blue: 0.78, alpha: 1))
         switch game.source {
         case .steamApp(let id):
-            async let cover = remote(SteamLibrary.coverURL(id), "steam-\(id).jpg")
-            async let hero = remote(SteamLibrary.heroURL(id), "steam-\(id)-hero.jpg")
+            let steam = SteamLibrary(bottle: paths.bottle(game.bottle))
+            async let cover = picture(steam.sources(.cover, of: id), "steam-\(id).jpg")
+            async let hero = picture(steam.sources(.hero, of: id), "steam-\(id)-hero.jpg")
             (result.cover, result.hero) = (await cover, await hero)
         case .program(let path):
             let url = URL(filePath: path)
@@ -75,13 +82,18 @@ final class ArtStore: ObservableObject {
         return result
     }
 
-    private func remote(_ url: URL, _ name: String) async -> NSImage? {
+    private func picture(_ sources: [URL], _ name: String) async -> NSImage? {
         let local = file(name)
         if let image = NSImage(contentsOf: local) { return image }
-        guard let (data, response) = try? await URLSession.shared.data(from: url),
-              (response as? HTTPURLResponse)?.statusCode == 200, let image = NSImage(data: data) else { return nil }
-        try? data.write(to: local, options: .atomic)
-        return image
+        for url in sources {
+            // Not kept: next time the server may have a better one.
+            if url.isFileURL { return NSImage(contentsOf: url) }
+            guard let (data, response) = try? await URLSession.shared.data(from: url),
+                  (response as? HTTPURLResponse)?.statusCode == 200, let image = NSImage(data: data) else { continue }
+            try? data.write(to: local, options: .atomic)
+            return image
+        }
+        return nil
     }
 }
 

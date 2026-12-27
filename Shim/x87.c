@@ -8,6 +8,9 @@
 // Its protection raises thousands of illegal-instruction exceptions a second, each of them slow
 // in Rosetta. It moves over to a copy of the engine whose ntdll delivers the very same exceptions
 // without that detour (Vendor/engine-fixes), together with a sidecar of its own.
+//
+// The 64-bit programs of the games in d3dmetal.txt move over to the copy of the engine that holds
+// Apple's DirectX 12 (see D3DMetal.swift). Steam itself, which starts them, stays where it is.
 #include <ctype.h>
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -20,6 +23,9 @@
 #include <unistd.h>
 
 #define MARK "WINTIK_X87_PID"
+#define METAL "WINTIK_D3DMETAL"
+// Where GStreamer keeps its list of plugins; every engine has its own, see Engine.swift.
+#define PLUGINS "GST_REGISTRY"
 
 // The program's half of the meeting with the sidecar, see scripts/x87.sh.
 void x87_coop_handshake(void);
@@ -76,7 +82,7 @@ static int chosen(const char *program, const char *list) {
 
 // Returns only if it cannot be done.
 static void start_aoe2(int fd, const char *program, const char *folder, char **argv) {
-    char list[MAXPATHLEN], wine[MAXPATHLEN], loader[MAXPATHLEN], sidecar[MAXPATHLEN], number[24];
+    char list[MAXPATHLEN], wine[MAXPATHLEN], loader[MAXPATHLEN], sidecar[MAXPATHLEN], plugins[MAXPATHLEN], number[24];
     const char *name = strrchr(program, '/');
     uint64_t code = 0, end = 0;
     // Set already: this is the second start. A program the game itself starts needs none of it.
@@ -84,13 +90,15 @@ static void start_aoe2(int fd, const char *program, const char *folder, char **a
     if (snprintf(list, sizeof list, "%s/aoe2.txt", folder) >= (int)sizeof list
         || snprintf(wine, sizeof wine, "%s/engine/aoe2/Wine/bin/wine", folder) >= (int)sizeof wine
         || snprintf(loader, sizeof loader, "%s/engine/aoe2/Wine/lib/wine/x86_64-unix/wine", folder) >= (int)sizeof loader
-        || snprintf(sidecar, sizeof sidecar, "%s/softfault", folder) >= (int)sizeof sidecar) return;
+        || snprintf(sidecar, sizeof sidecar, "%s/softfault", folder) >= (int)sizeof sidecar
+        || snprintf(plugins, sizeof plugins, "%s/engine/aoe2/gstreamer.bin", folder) >= (int)sizeof plugins) return;
     if (access(wine, X_OK) || access(loader, X_OK) || access(sidecar, X_OK)) return;
     if (machine(fd, &code, &end) != 0x8664 || !code || !chosen(program, list)) return;
 
-    const char *old = getenv("WINELOADER");
-    char *before = old ? strdup(old) : NULL;
+    const char *old = getenv("WINELOADER"), *list_before = getenv(PLUGINS);
+    char *before = old ? strdup(old) : NULL, *plugins_before = list_before ? strdup(list_before) : NULL;
     setenv("WINELOADER", wine, 1);
+    setenv(PLUGINS, plugins, 1);
     setenv("AOELAB_SIDECAR_PATH", sidecar, 1);
     setenv("AOE2_SOFTFAULT", "1", 1);
     snprintf(number, sizeof number, "0x%llx", code);
@@ -100,7 +108,40 @@ static void start_aoe2(int fd, const char *program, const char *folder, char **a
     execv(loader, argv);
     for (const char **v = (const char *[]){"AOELAB_SIDECAR_PATH", "AOE2_SOFTFAULT", "AOE_SOFTFAULT_PC", "AOE_SOFTFAULT_END", NULL}; *v; v++) unsetenv(*v);
     if (before) setenv("WINELOADER", before, 1); else unsetenv("WINELOADER");
+    if (plugins_before) setenv(PLUGINS, plugins_before, 1); else unsetenv(PLUGINS);
     free(before);
+    free(plugins_before);
+}
+
+// Returns only if it cannot be done, or is done already.
+static void start_d3dmetal(int fd, const char *program, const char *folder, char **argv) {
+    char list[MAXPATHLEN], wine[MAXPATHLEN], loader[MAXPATHLEN], shared[MAXPATHLEN], plugins[MAXPATHLEN], order[2048];
+    uint64_t code, end;
+    if (getenv(METAL)) return;
+    if (snprintf(list, sizeof list, "%s/d3dmetal.txt", folder) >= (int)sizeof list
+        || snprintf(wine, sizeof wine, "%s/engine/d3dmetal/Wine/bin/wine", folder) >= (int)sizeof wine
+        || snprintf(loader, sizeof loader, "%s/engine/d3dmetal/Wine/lib/wine/x86_64-unix/wine", folder) >= (int)sizeof loader
+        || snprintf(shared, sizeof shared, "%s/engine/d3dmetal/Wine/lib/external/libd3dshared.dylib", folder) >= (int)sizeof shared
+        || snprintf(plugins, sizeof plugins, "%s/engine/d3dmetal/gstreamer.bin", folder) >= (int)sizeof plugins) return;
+    if (access(wine, X_OK) || access(loader, X_OK) || access(shared, R_OK)) return;
+    if (machine(fd, &code, &end) != 0x8664 || !chosen(program, list)) return;
+
+    // The bottle prefers DXMT's files; this wins over the bottle.
+    const char *before = getenv("WINEDLLOVERRIDES");
+    if (snprintf(order, sizeof order, "%s%sdxgi,d3d10,d3d10core,d3d11,d3d12,d3d12core=b", before ? before : "", before && *before ? ";" : "") >= (int)sizeof order) return;
+    const char *names[] = {"WINELOADER", "WINEDLLOVERRIDES", "CX_APPLEGPTK_LIBD3DSHARED_PATH", PLUGINS, METAL}, *values[] = {wine, order, shared, plugins, "1"};
+    enum { count = sizeof names / sizeof *names };
+    char *old[count];
+    for (int i = 0; i < count; i++) {
+        const char *value = getenv(names[i]);
+        old[i] = value ? strdup(value) : NULL;
+        setenv(names[i], values[i], 1);
+    }
+    execv(loader, argv);
+    for (int i = 0; i < count; i++) {
+        if (old[i]) setenv(names[i], old[i], 1); else unsetenv(names[i]);
+        free(old[i]);
+    }
 }
 
 static void start(int argc, char **argv) {
@@ -128,6 +169,7 @@ static void start(int argc, char **argv) {
     char root[MAXPATHLEN];
     snprintf(root, sizeof root, "%.*s", folder, me.dli_fname);
     start_aoe2(fd, program, root, argv);
+    start_d3dmetal(fd, program, root, argv);
     uint64_t code, end;
     int wanted = !access(sidecar, X_OK) && machine(fd, &code, &end) == 0x14c && chosen(program, list);
     close(fd);
