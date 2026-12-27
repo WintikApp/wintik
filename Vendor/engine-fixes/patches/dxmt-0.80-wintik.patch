@@ -1,0 +1,422 @@
+diff --git a/src/d3d11/d3d11_context_impl.cpp b/src/d3d11/d3d11_context_impl.cpp
+index d53be63..580123b 100644
+--- a/src/d3d11/d3d11_context_impl.cpp
++++ b/src/d3d11/d3d11_context_impl.cpp
+@@ -1848,7 +1848,46 @@ public:
+   void
+   STDMETHODCALLTYPE
+   SwapDeviceContextState(ID3DDeviceContextState *pState, ID3DDeviceContextState **ppPreviousState) override {
+-    UNIMPLEMENTED("SwapDeviceContextState");
++    // capsurf R2: Wine's d2d1 swaps its own state in around every Direct2D draw and swaps the
++    // previous one back afterwards. The current D3D11 state moves into the active state object
++    // (created on first use), the target object's state moves into the context, and the encoder
++    // bindings are rebuilt the same way ExecuteCommandList(RestoreContextState=TRUE) does.
++    if (ppPreviousState)
++      *ppPreviousState = nullptr;
++    if (!pState)
++      return;
++    std::lock_guard<mutex_t> lock(mutex);
++
++    auto next = static_cast<MTLD3D11DeviceContextState *>(pState);
++    if (!active_context_state_)
++      active_context_state_ = new MTLD3D11DeviceContextState(device);
++    Com<MTLD3D11DeviceContextState, false> prev = active_context_state_;
++
++    if (ppPreviousState)
++      *ppPreviousState = ref(prev.ptr());
++    if (next == prev.ptr())
++      return;
++
++    ResetEncodingContextState();
++    prev->saved_state = std::move(state_);
++    state_ = std::move(next->saved_state);
++    next->saved_state = {};
++    active_context_state_ = next;
++
++    RestoreEncodingContextState();
++    for (auto &stage : state_.ShaderStages) {
++      stage.SRVs.set_dirty();
++      stage.Samplers.set_dirty();
++      stage.ConstantBuffers.set_dirty();
++    }
++    state_.ComputeStageUAV.UAVs.set_dirty();
++    state_.InputAssembler.VertexBuffers.set_dirty();
++    state_.OutputMerger.UAVs.set_dirty();
++    state_.StreamOutput.Targets.set_dirty();
++    dirty_state.set(
++        DirtyState::BlendFactorAndStencilRef, DirtyState::RasterizerState, DirtyState::DepthStencilState,
++        DirtyState::Viewport, DirtyState::Scissors
++    );
+   }
+ 
+   void
+@@ -5121,6 +5160,9 @@ public:
+ 
+   Flags<DirtyState> dirty_state = 0;
+ 
++  // the ID3DDeviceContextState whose state is currently live (SwapDeviceContextState)
++  Com<MTLD3D11DeviceContextState, false> active_context_state_ = nullptr;
++
+ #pragma endregion
+ 
+ protected:
+diff --git a/src/d3d11/d3d11_context_state.hpp b/src/d3d11/d3d11_context_state.hpp
+index 3484bda..179d873 100644
+--- a/src/d3d11/d3d11_context_state.hpp
++++ b/src/d3d11/d3d11_context_state.hpp
+@@ -192,6 +192,9 @@ public:
+ 
+   ~MTLD3D11DeviceContextState() {}
+ 
++  // the state this object holds while it is not active (SwapDeviceContextState)
++  D3D11ContextState saved_state = {};
++
+   HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void **ppvObject) {
+     if (ppvObject == nullptr)
+       return E_POINTER;
+diff --git a/src/d3d11/d3d11_resource.hpp b/src/d3d11/d3d11_resource.hpp
+index 80927e5..a1c1674 100644
+--- a/src/d3d11/d3d11_resource.hpp
++++ b/src/d3d11/d3d11_resource.hpp
+@@ -7,6 +7,7 @@
+ #include "com/com_pointer.hpp"
+ #include "com/com_guid.hpp"
+ #include "d3d11_view.hpp"
++#include "d3d11_surface.hpp"
+ #include "dxgi_resource.hpp"
+ #include "log/log.hpp"
+ #include "../d3d10/d3d10_buffer.hpp"
+@@ -190,6 +191,8 @@ public:
+       d3d10(reinterpret_cast<tag::COM *>(this), device->GetImmediateContextPrivate()) {
+     // D3D11ResourceCommonß::bind_flags_
+     this->bind_flags_ = desc.BindFlags;
++    if constexpr (std::is_same_v<tag, tag_texture_2d>)
++      dxgi_surface = std::make_unique<MTLDXGISurface<TResourceBase<tag, Base...>>>(this);
+   }
+ 
+   template <std::size_t n> HRESULT ResolveBase(REFIID riid, void **ppvObject) {
+@@ -238,6 +241,15 @@ public:
+       return S_OK;
+     }
+ 
++    if constexpr (std::is_same_v<tag, tag_texture_2d>) {
++      // only a texture with a single subresource is a surface
++      if ((riid == __uuidof(IDXGISurface) || riid == __uuidof(IDXGISurface1) || riid == __uuidof(IDXGISurface2)) &&
++          desc.MipLevels == 1 && desc.ArraySize == 1) {
++        *ppvObject = ref(dxgi_surface.get());
++        return S_OK;
++      }
++    }
++
+     if (logQueryInterfaceError(__uuidof(typename tag::COM), riid)) {
+       WARN("D3D11Resource(", tag::debug_name ,"): Unknown interface query ", str::format(riid));
+     }
+@@ -307,6 +319,7 @@ public:
+ protected:
+   tag::DESC1 desc;
+   std::unique_ptr<IDXGIResource1> dxgi_resource;
++  std::unique_ptr<IDXGISurfaceVD> dxgi_surface; // 2D textures only
+   tag::D3D10_IMPL d3d10;
+ };
+ 
+diff --git a/src/d3d11/d3d11_surface.hpp b/src/d3d11/d3d11_surface.hpp
+new file mode 100644
+index 0000000..1521ef1
+--- /dev/null
++++ b/src/d3d11/d3d11_surface.hpp
+@@ -0,0 +1,274 @@
++#pragma once
++
++/* header only: use it as an aggregated object */
++
++#include "com/com_pointer.hpp"
++#include "d3d11_1.h"
++#include "dxgi1_2.h"
++#include "log/log.hpp"
++#include "wingdi.h"
++#include <cstring>
++#include <mutex>
++
++namespace dxmt {
++
++struct IDXGISurfaceVD : public IDXGISurface2 {
++  virtual ~IDXGISurfaceVD(){};
++};
++
++/**
++IDXGISurface2 of a 2D texture with a single subresource. GetDC() hands out a
++memory DC with a copy of the texture, ReleaseDC() writes the changed part back.
++*/
++template <typename IResource> class MTLDXGISurface : public IDXGISurfaceVD {
++public:
++  MTLDXGISurface(IResource *pResource) : resource_(pResource) {}
++
++  ~MTLDXGISurface() {
++    DestroyDC();
++  }
++
++  HRESULT STDMETHODCALLTYPE
++  QueryInterface(REFIID riid, void **ppvObject) final {
++    return resource_->QueryInterface(riid, ppvObject);
++  }
++
++  ULONG STDMETHODCALLTYPE
++  AddRef() final {
++    return resource_->AddRef();
++  }
++
++  ULONG STDMETHODCALLTYPE
++  Release() final {
++    return resource_->Release();
++  }
++
++  HRESULT STDMETHODCALLTYPE
++  SetPrivateData(REFGUID guid, UINT data_size, const void *data) final {
++    return resource_->SetPrivateData(guid, data_size, data);
++  }
++
++  HRESULT STDMETHODCALLTYPE
++  SetPrivateDataInterface(REFGUID guid, const IUnknown *object) final {
++    return resource_->SetPrivateDataInterface(guid, object);
++  }
++
++  HRESULT STDMETHODCALLTYPE
++  GetPrivateData(REFGUID guid, UINT *data_size, void *data) final {
++    return resource_->GetPrivateData(guid, data_size, data);
++  }
++
++  HRESULT STDMETHODCALLTYPE
++  GetParent(REFIID riid, void **parent) final {
++    return GetDevice(riid, parent);
++  }
++
++  HRESULT STDMETHODCALLTYPE
++  GetDevice(REFIID riid, void **ppDevice) final {
++    return resource_->GetDeviceInterface(riid, ppDevice);
++  }
++
++  HRESULT STDMETHODCALLTYPE
++  GetDesc(DXGI_SURFACE_DESC *pDesc) final {
++    if (!pDesc)
++      return E_INVALIDARG;
++    D3D11_TEXTURE2D_DESC desc;
++    resource_->GetDesc(&desc);
++    pDesc->Width = desc.Width;
++    pDesc->Height = desc.Height;
++    pDesc->Format = desc.Format;
++    pDesc->SampleDesc = desc.SampleDesc;
++    return S_OK;
++  }
++
++  HRESULT STDMETHODCALLTYPE
++  Map(DXGI_MAPPED_RECT *pLockedRect, UINT MapFlags) final {
++    if (!pLockedRect)
++      return E_INVALIDARG;
++    pLockedRect->Pitch = 0;
++    pLockedRect->pBits = nullptr;
++
++    D3D11_MAP map_type;
++    if (MapFlags & DXGI_MAP_DISCARD)
++      map_type = D3D11_MAP_WRITE_DISCARD;
++    else if ((MapFlags & DXGI_MAP_READ) && (MapFlags & DXGI_MAP_WRITE))
++      map_type = D3D11_MAP_READ_WRITE;
++    else if (MapFlags & DXGI_MAP_READ)
++      map_type = D3D11_MAP_READ;
++    else if (MapFlags & DXGI_MAP_WRITE)
++      map_type = D3D11_MAP_WRITE;
++    else
++      return E_INVALIDARG;
++
++    Com<ID3D11DeviceContext> context;
++    GetContext(&context);
++    D3D11_MAPPED_SUBRESOURCE mapped;
++    HRESULT hr = context->Map(resource_, 0, map_type, 0, &mapped);
++    if (FAILED(hr))
++      return hr;
++    pLockedRect->Pitch = mapped.RowPitch;
++    pLockedRect->pBits = reinterpret_cast<BYTE *>(mapped.pData);
++    return S_OK;
++  }
++
++  HRESULT STDMETHODCALLTYPE
++  Unmap() final {
++    Com<ID3D11DeviceContext> context;
++    GetContext(&context);
++    context->Unmap(resource_, 0);
++    return S_OK;
++  }
++
++  HRESULT STDMETHODCALLTYPE
++  GetDC(BOOL Discard, HDC *phdc) final {
++    if (!phdc)
++      return E_INVALIDARG;
++    *phdc = nullptr;
++
++    D3D11_TEXTURE2D_DESC desc;
++    resource_->GetDesc(&desc);
++    if (!(desc.MiscFlags & D3D11_RESOURCE_MISC_GDI_COMPATIBLE))
++      return DXGI_ERROR_INVALID_CALL;
++
++    std::lock_guard<std::mutex> lock(mutex_);
++    if (acquired_)
++      return DXGI_ERROR_INVALID_CALL;
++
++    if (!hdc_ && !CreateDC(desc.Width, desc.Height)) {
++      DestroyDC();
++      return E_FAIL;
++    }
++
++    if (!Discard) {
++      HRESULT hr = ReadBack(desc);
++      if (FAILED(hr))
++        return hr;
++    }
++
++    acquired_ = true;
++    *phdc = hdc_;
++    return S_OK;
++  }
++
++  HRESULT STDMETHODCALLTYPE
++  ReleaseDC(RECT *pDirtyRect) final {
++    std::lock_guard<std::mutex> lock(mutex_);
++    if (!acquired_)
++      return DXGI_ERROR_INVALID_CALL;
++    acquired_ = false;
++
++    D3D11_TEXTURE2D_DESC desc;
++    resource_->GetDesc(&desc);
++    RECT rect = {0, 0, LONG(desc.Width), LONG(desc.Height)};
++    if (pDirtyRect) {
++      rect.left = std::max(rect.left, pDirtyRect->left);
++      rect.top = std::max(rect.top, pDirtyRect->top);
++      rect.right = std::min(rect.right, pDirtyRect->right);
++      rect.bottom = std::min(rect.bottom, pDirtyRect->bottom);
++    }
++    if (rect.left >= rect.right || rect.top >= rect.bottom)
++      return S_OK;
++
++    GdiFlush();
++    Com<ID3D11DeviceContext> context;
++    GetContext(&context);
++    D3D11_BOX box = {UINT(rect.left), UINT(rect.top), 0, UINT(rect.right), UINT(rect.bottom), 1};
++    context->UpdateSubresource(
++        resource_, 0, &box, bits_ + rect.top * size_t(desc.Width) * 4 + rect.left * 4, desc.Width * 4, 0
++    );
++    return S_OK;
++  }
++
++  HRESULT STDMETHODCALLTYPE
++  GetResource(REFIID riid, void **ppParentResource, UINT *pSubresourceIndex) final {
++    HRESULT hr = resource_->QueryInterface(riid, ppParentResource);
++    if (SUCCEEDED(hr) && pSubresourceIndex)
++      *pSubresourceIndex = 0;
++    return hr;
++  }
++
++private:
++  void
++  GetContext(ID3D11DeviceContext **ppContext) {
++    Com<ID3D11Device> device;
++    resource_->GetDevice(&device);
++    device->GetImmediateContext(ppContext);
++  }
++
++  bool
++  CreateDC(UINT width, UINT height) {
++    BITMAPINFO info = {};
++    info.bmiHeader.biSize = sizeof(info.bmiHeader);
++    info.bmiHeader.biWidth = width;
++    info.bmiHeader.biHeight = -LONG(height); // top-down, like the texture
++    info.bmiHeader.biPlanes = 1;
++    info.bmiHeader.biBitCount = 32;
++    info.bmiHeader.biCompression = BI_RGB;
++
++    hdc_ = CreateCompatibleDC(nullptr);
++    if (!hdc_)
++      return false;
++    bitmap_ = CreateDIBSection(hdc_, &info, DIB_RGB_COLORS, reinterpret_cast<void **>(&bits_), nullptr, 0);
++    if (!bitmap_)
++      return false;
++    previous_bitmap_ = SelectObject(hdc_, bitmap_);
++    return true;
++  }
++
++  void
++  DestroyDC() {
++    if (hdc_ && previous_bitmap_)
++      SelectObject(hdc_, previous_bitmap_);
++    if (bitmap_)
++      DeleteObject(bitmap_);
++    if (hdc_)
++      DeleteDC(hdc_);
++    hdc_ = nullptr;
++    bitmap_ = nullptr;
++    previous_bitmap_ = nullptr;
++    bits_ = nullptr;
++  }
++
++  HRESULT
++  ReadBack(const D3D11_TEXTURE2D_DESC &desc) {
++    Com<ID3D11Device> device;
++    resource_->GetDevice(&device);
++    Com<ID3D11DeviceContext> context;
++    device->GetImmediateContext(&context);
++
++    if (!staging_) {
++      D3D11_TEXTURE2D_DESC staging_desc = desc;
++      staging_desc.Usage = D3D11_USAGE_STAGING;
++      staging_desc.BindFlags = 0;
++      staging_desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
++      staging_desc.MiscFlags = 0;
++      HRESULT hr = device->CreateTexture2D(&staging_desc, nullptr, &staging_);
++      if (FAILED(hr))
++        return hr;
++    }
++    context->CopyResource(staging_.ptr(), resource_);
++
++    D3D11_MAPPED_SUBRESOURCE mapped;
++    HRESULT hr = context->Map(staging_.ptr(), 0, D3D11_MAP_READ, 0, &mapped);
++    if (FAILED(hr))
++      return hr;
++    for (UINT y = 0; y < desc.Height; y++)
++      std::memcpy(
++          bits_ + y * size_t(desc.Width) * 4, reinterpret_cast<const BYTE *>(mapped.pData) + y * size_t(mapped.RowPitch),
++          desc.Width * 4
++      );
++    context->Unmap(staging_.ptr(), 0);
++    return S_OK;
++  }
++
++  IResource *resource_; // since it's aggregated, no extra reference is needed
++  std::mutex mutex_;
++  Com<ID3D11Texture2D> staging_;
++  HDC hdc_ = nullptr;
++  HBITMAP bitmap_ = nullptr;
++  HGDIOBJ previous_bitmap_ = nullptr;
++  BYTE *bits_ = nullptr;
++  bool acquired_ = false;
++};
++
++} // namespace dxmt
+diff --git a/src/dxmt/dxmt_resource_initializer.cpp b/src/dxmt/dxmt_resource_initializer.cpp
+index 67e291a..0ce33f6 100644
+--- a/src/dxmt/dxmt_resource_initializer.cpp
++++ b/src/dxmt/dxmt_resource_initializer.cpp
+@@ -245,10 +245,14 @@ ResourceInitializer::initWithData(
+   size_t texel_size = MTLGetTexelSize(texture->pixelFormat());
+   size_t bytes_per_row_needed = texel_size * align(width_sub, block_size) / block_size;
+   size_t bytes_per_row_increment = is_1d_tex ? bytes_per_row_needed : row_pitch;
+-  size_t bytes_per_row_valid = is_1d_tex ? bytes_per_row_needed : std::min(row_pitch, bytes_per_row_needed);
++  // D3D11: SysMemPitch/SysMemSlicePitch are only the stride between rows/slices; every row is still
++  // width * bytes-per-texel long (and every slice bytes_per_image_needed long), even when the application
++  // passes a smaller pitch (common for single-row textures, e.g. Age of Empires II DE's 256x1 UI gradient ramps).
++  // Clamping the copy to the pitch left the rest of the row uninitialised.
++  size_t bytes_per_row_valid = bytes_per_row_needed;
+   size_t bytes_per_image_needed = bytes_per_row_needed * align(height_sub, block_size) / block_size;
+   size_t bytes_per_image_increment = is_3d_tex ? depth_pitch : bytes_per_image_needed;
+-  size_t bytes_per_image_valid = is_3d_tex ? std::min(depth_pitch, bytes_per_image_needed) : bytes_per_image_needed;
++  size_t bytes_per_image_valid = bytes_per_image_needed;
+   size_t total_bytes_needed = bytes_per_image_needed * depth_sub;
+ 
+   std::lock_guard<dxmt::mutex> lock(mutex_);

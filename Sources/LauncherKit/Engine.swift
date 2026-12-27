@@ -1,0 +1,154 @@
+import CryptoKit
+import Foundation
+
+/// The Windows compatibility engine: a ready-made Wine build with its graphics
+/// translators. It is downloaded once from its authors' release page and checked
+/// against a pinned SHA-256, so the launcher never redistributes it.
+public struct EngineRelease: Sendable {
+    public let version: String, url: URL, sha256: String, bytes: Int64
+
+    /// Where a person can read what the archive is.
+    public var page: URL { URL(string: "https://github.com/frankea/Whisky/releases/tag/v\(version)")! }
+
+    public static let current = EngineRelease(
+        version: "4.8.11",
+        url: URL(string: "https://github.com/frankea/Whisky/releases/download/v4.8.11/Libraries.tar.gz")!,
+        sha256: "3eaf9e3679942b614ad7360ee99edbdb4fd4e053653d1adefa680b3d4307b852",
+        bytes: 479_000_000
+    )
+}
+
+public struct Engine: Sendable {
+    public enum Step: Sendable, Equatable { case rosetta, downloading(Double), checking, unpacking, preparing }
+
+    public let paths: Paths
+    public let release: EngineRelease
+    public init(paths: Paths, release: EngineRelease = .current) { self.paths = paths; self.release = release }
+
+    public var libraries: URL { paths.engine.appending(path: "Libraries", directoryHint: .isDirectory) }
+    public var wineRoot: URL { libraries.appending(path: "Wine", directoryHint: .isDirectory) }
+    public var wine: URL { wineRoot.appending(path: "bin/wine") }
+    public var wineserver: URL { wineRoot.appending(path: "bin/wineserver") }
+    private var stamp: URL { paths.engine.appending(path: "version") }
+
+    public var installedVersion: String? {
+        try? String(contentsOf: stamp, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    public var isReady: Bool {
+        installedVersion == release.version
+            && FileManager.default.isExecutableFile(atPath: wine.path)
+            && FileManager.default.fileExists(atPath: paths.template.appending(path: "system.reg").path)
+    }
+
+    /// Whether macOS can run the engine's Intel code.
+    public static var hasRosetta: Bool {
+        #if arch(arm64)
+        FileManager.default.fileExists(atPath: "/Library/Apple/usr/share/rosetta/rosetta")
+        #else
+        true
+        #endif
+    }
+
+    /// Call only after the person agreed: this accepts Apple's Rosetta licence for them.
+    public static func installRosetta() async throws {
+        let r = try await Shell.run("/usr/sbin/softwareupdate", ["--install-rosetta", "--agree-to-license"])
+        guard r.code == 0, hasRosetta else { throw LauncherError("Rosetta could not be installed.") }
+    }
+
+    public func install(progress: @escaping @Sendable (Step) -> Void) async throws {
+        let fm = FileManager.default
+        try paths.createFolders()
+        if installedVersion != release.version || !fm.isExecutableFile(atPath: wine.path) {
+            let archive = paths.downloads.appending(path: "engine-\(release.version).tar.gz")
+            var ready = false
+            if fm.fileExists(atPath: archive.path) {
+                progress(.checking)
+                ready = (try? Self.sha256(of: archive)) == release.sha256
+            }
+            if !ready {
+                try? fm.removeItem(at: archive)
+                try await Downloader(expected: release.bytes) { progress(.downloading($0)) }.download(release.url, to: archive)
+                progress(.checking)
+                guard try Self.sha256(of: archive) == release.sha256 else {
+                    try? fm.removeItem(at: archive)
+                    throw LauncherError("The engine download was damaged. Please try again.")
+                }
+            }
+            progress(.unpacking)
+            let staging = paths.root.appending(path: "engine.partial", directoryHint: .isDirectory)
+            try? fm.removeItem(at: staging)
+            try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+            let r = try await Shell.run("/usr/bin/tar", ["-xzf", archive.path, "-C", staging.path])
+            guard r.code == 0 else { throw LauncherError(toolOutput: r.output) }
+            try release.version.write(to: staging.appending(path: "version"), atomically: true, encoding: .utf8)
+            try? fm.removeItem(at: paths.engine)
+            try fm.moveItem(at: staging, to: paths.engine)
+            try? fm.removeItem(at: archive)
+        }
+        progress(.preparing)
+        try EngineFixes(engine: self).apply()
+        try await Bottle.buildTemplate(engine: self)
+    }
+
+    static func sha256(of url: URL) throws -> String {
+        let h = try FileHandle(forReadingFrom: url)
+        defer { try? h.close() }
+        var hash = SHA256()
+        while let chunk = try h.read(upToCount: 4 << 20), !chunk.isEmpty { hash.update(data: chunk) }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// A download that reports progress and survives a dropped connection.
+public final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    private let expected: Int64
+    private let progress: @Sendable (Double) -> Void
+    private var continuation: CheckedContinuation<Void, Error>?
+    private var destination: URL!
+    private var failure: Error?
+    private var retries = 0
+    private var session: URLSession!
+
+    public init(expected: Int64 = 0, progress: @escaping @Sendable (Double) -> Void) {
+        self.expected = expected
+        self.progress = progress
+    }
+
+    public func download(_ url: URL, to destination: URL) async throws {
+        self.destination = destination
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 60
+        config.waitsForConnectivity = true
+        session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { c in
+                continuation = c
+                session.downloadTask(with: url).resume()
+            }
+        } onCancel: { session?.invalidateAndCancel() }
+    }
+
+    public func urlSession(_: URLSession, downloadTask: URLSessionDownloadTask, didWriteData _: Int64, totalBytesWritten done: Int64, totalBytesExpectedToWrite total: Int64) {
+        let all = total > 0 ? total : expected
+        if all > 0 { progress(min(Double(done) / Double(all), 1)) }
+    }
+
+    public func urlSession(_: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        do {
+            if let code = (downloadTask.response as? HTTPURLResponse)?.statusCode, code >= 400 { throw LauncherError("HTTP \(code)") }
+            try? FileManager.default.removeItem(at: destination)
+            try FileManager.default.moveItem(at: location, to: destination)
+        } catch { failure = error }
+    }
+
+    public func urlSession(_ s: URLSession, task _: URLSessionTask, didCompleteWithError error: Error?) {
+        if let error = error as NSError?, let data = error.userInfo[NSURLSessionDownloadTaskResumeData] as? Data, retries < 5 {
+            retries += 1
+            s.downloadTask(withResumeData: data).resume()
+            return
+        }
+        if let e = error ?? failure { continuation?.resume(throwing: e) } else { continuation?.resume() }
+        continuation = nil
+    }
+}
