@@ -449,6 +449,9 @@ private let toolkitImage = ProcessInfo.processInfo.environment["LAUNCHER_TOOLKIT
     #expect(engine.sharesPrograms(with: metal.wineRoot))
     #expect(try Data(contentsOf: metal.wineRoot.appending(path: "lib/\(link)")).count == 7)
     #expect(try Data(contentsOf: engine.wineRoot.appending(path: "lib/\(dll)")).count == 16)
+    #expect(engine.enginesWithoutPluginList().map(\.wine.path) == [engine.wineRoot.path, metal.wineRoot.path])
+    try touch(engine.pluginList); try touch(paths.engine.appending(path: "d3dmetal/gstreamer.bin"))
+    #expect(engine.enginesWithoutPluginList().isEmpty)
     try metal.remove()
     #expect(!fm.fileExists(atPath: metal.wineRoot.path))
 }

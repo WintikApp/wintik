@@ -29,6 +29,7 @@
 
 // The program's half of the meeting with the sidecar, see scripts/x87.sh.
 void x87_coop_handshake(void);
+void list_plugins(void);   // Shim/plugins.c
 
 // The processor a Windows program is for (0x14c is 32-bit Intel, 0x8664 is 64-bit), or 0.
 // For the latter also where its code will lie in memory.
@@ -188,6 +189,7 @@ static void start(int argc, char **argv) {
 }
 
 __attribute__((constructor)) static void loaded(int argc, char **argv) {
+    list_plugins();
     start(argc, argv);
     // The changed ntdll does it itself, and later.
     if (!getenv("AOE2_SOFTFAULT")) x87_coop_handshake();

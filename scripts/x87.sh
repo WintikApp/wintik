@@ -30,4 +30,4 @@ cp "$OUT/x87sidecar" "$1/x87sidecar"
 sed 's/^__attribute__((constructor)) static void x87_coop_handshake/void x87_coop_handshake/' "$SRC/coop_handshake.c" > "$OUT/handshake.c"
 grep -q '^void x87_coop_handshake' "$OUT/handshake.c"
 clang -arch x86_64 -mmacosx-version-min=15.0 -O2 -dynamiclib -install_name x87.dylib -I"$SRC/rosetta_loader/src" \
-  Shim/x87.c "$OUT/handshake.c" -o "$1/x87.dylib"
+  Shim/x87.c Shim/plugins.c "$OUT/handshake.c" -o "$1/x87.dylib"

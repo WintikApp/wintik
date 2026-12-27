@@ -36,6 +36,7 @@ Not every game does. Unless noted, these were started and played by a person on 
 | Command & Conquer Remastered Collection | Great |
 | Contraband Police | Great |
 | Cossacks 3 | Works, with the speed-up |
+| Cossacks: Art of War | Works, as a player with an M2 Pro and 16 GB told us. We haven't run it ourselves |
 | Counter-Strike 1.6 | Great |
 | Grand Theft Auto IV: The Complete Edition | Runs, but lags on the M1 Mac with 16 GB we tested on. Newer Macs aren't tested. Rockstar's launcher opens first |
 | Heroes of Might & Magic III: HD Edition | Great |

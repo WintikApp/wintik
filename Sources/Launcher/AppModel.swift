@@ -188,6 +188,7 @@ final class AppModel: ObservableObject {
     func refresh() async {
         games = (try? await service.syncSteam()) ?? games
         games.forEach(art.load)
+        Task { [service] in await service.prepareVideos() }
     }
 
     func chooseFile() {

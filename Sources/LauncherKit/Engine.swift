@@ -40,8 +40,7 @@ public struct Engine: Sendable {
         let fm = FileManager.default
         try fm.copyItem(at: wineRoot, to: copy)
         var shared = Self.windowsFolders + ["lib/gstreamer-1.0"]
-        // macOS checks every library once, about a second each: a copy would be checked all over again
-        // while the game shows its first video.
+        // macOS checks a library it hasn't seen for about a second, and there are hundreds.
         shared += ((try? fm.contentsOfDirectory(atPath: wineRoot.appending(path: "lib").path)) ?? []).filter { $0.contains(".dylib") }.map { "lib/\($0)" }
         for name in shared where fm.fileExists(atPath: wineRoot.appending(path: name).path) {
             try fm.removeItem(at: copy.appending(path: name))
@@ -50,8 +49,29 @@ public struct Engine: Sendable {
     }
 
     /// GStreamer's list of its plugins, which names them by path. Each engine keeps its own, or
-    /// a game on another engine would wait for a new list; Shim/x87.c knows the same name.
+    /// a game on another engine would wait for a new list; Shim/x87.c knows the same names.
     var pluginList: URL { paths.engine.appending(path: "gstreamer.bin") }
+
+    /// Engines whose list is still missing. Without it a game's first video is a black screen for minutes.
+    func enginesWithoutPluginList() -> [(wine: URL, list: URL)] {
+        let copies = ["d3dmetal", "aoe2"].map { paths.engine.appending(path: $0) }
+        let all = [(wine: wineRoot, list: pluginList)] + copies.map { (wine: $0.appending(path: "Wine"), list: $0.appending(path: "gstreamer.bin")) }
+        let fm = FileManager.default
+        return all.filter { fm.fileExists(atPath: $0.wine.path) && !fm.fileExists(atPath: $0.list.path) }
+    }
+
+    /// Makes one engine's list, see Shim/plugins.c. Takes a minute or two and hardly any processor time.
+    func listPlugins(of wine: URL, in list: URL) async {
+        let shim = Shims(paths: paths).file(Shims.x87), unix = wine.appending(path: "lib/wine/x86_64-unix")
+        guard FileManager.default.fileExists(atPath: shim.path) else { return }
+        var env = ProcessInfo.processInfo.environment.filter { ["HOME", "USER", "TMPDIR", "LANG", "PATH"].contains($0.key) }
+        env["DYLD_INSERT_LIBRARIES"] = shim.path
+        env["WINTIK_PLUGINS"] = wine.appending(path: "lib/libgstreamer-1.0.0.dylib").path
+        env["GST_REGISTRY"] = list.path
+        // Spelled as Wine spells it: the list is good only for the same words.
+        env["GST_PLUGIN_SYSTEM_PATH_1_0"] = unix.path + "/../../gstreamer-1.0"
+        _ = try? await Shell.run(unix.appending(path: "wine").path, [], env: env)
+    }
 
     /// Whether `copy` was made from this engine by `copyWine`; earlier versions made plain copies.
     func sharesPrograms(with copy: URL) -> Bool {

@@ -17,6 +17,8 @@ public actor GameService {
     public nonisolated let recorder: RunRecorder
     private let store: LibraryStore
     private var games: [Game]
+    /// Engines whose plugins were looked at since the app started, whether it worked or not.
+    private var listed: Set<URL> = []
 
     public init(paths: Paths = .current) throws {
         self.paths = paths
@@ -120,6 +122,16 @@ public actor GameService {
             try Self.noteSpeedUps(games, engine)
         }
         return games
+    }
+
+    /// Does the slow part of a game's first video ahead of time, in the background.
+    public func prepareVideos() async {
+        guard engine.isReady else { return }
+        // Apple's file may have been added just now.
+        try? Self.noteSpeedUps(games, engine)
+        for (wine, list) in engine.enginesWithoutPluginList() where listed.insert(wine).inserted {
+            await engine.listPlugins(of: wine, in: list)
+        }
     }
 
     // MARK: Playing
