@@ -29,7 +29,7 @@
 | Command & Conquer Remastered Collection | Отлично |
 | Cossacks 3 | Работает, с ускорением |
 | Counter-Strike 1.6 | Отлично |
-| Grand Theft Auto IV: The Complete Edition | Отлично. Сначала откроется лаунчер Rockstar |
+| Grand Theft Auto IV: The Complete Edition | Запускается, но на нашем Mac с M1 и 16 ГБ подтормаживает. На более мощных не проверяли. Сначала откроется лаунчер Rockstar |
 | Heroes of Might & Magic III: HD Edition | Отлично |
 | Left 4 Dead 2 | Отлично |
 | MECCHA CHAMELEON | Отлично, по сети тоже |

@@ -29,7 +29,7 @@ Not every game does. These were started and played by a person on a Mac with an 
 | Command & Conquer Remastered Collection | Great |
 | Cossacks 3 | Works, with the speed-up |
 | Counter-Strike 1.6 | Great |
-| Grand Theft Auto IV: The Complete Edition | Great. Rockstar's launcher opens first |
+| Grand Theft Auto IV: The Complete Edition | Runs, but lags on the M1 Mac with 16 GB we tested on. Newer Macs aren't tested. Rockstar's launcher opens first |
 | Heroes of Might & Magic III: HD Edition | Great |
 | Left 4 Dead 2 | Great |
 | MECCHA CHAMELEON | Great, online too |
