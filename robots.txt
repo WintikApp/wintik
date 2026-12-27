@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://wintik.app/sitemap.xml

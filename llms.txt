@@ -1,0 +1,48 @@
+# Wintik
+
+> Wintik runs Windows games on Apple silicon Macs for free. Install Steam with one button: no subscription, no ads, no Wine setup. A free CrossOver alternative.
+
+Wintik is a free alternative to CrossOver. Install the Windows version of Steam with one button, download your games and play. No subscription, no trial, no ads. For Macs with Apple silicon and macOS 15 or later.
+
+## Pages
+
+- [Wintik in English](https://wintik.app/index.md): features, some of the tested games, comparison with CrossOver and Parallels, requirements, questions and answers
+- [Game database in English](https://wintik.app/games/index.md): every tested game, how it runs and on which Mac
+- [Wintik in Russian](https://wintik.app/ru/index.md): the main page in Russian
+- [Game database in Russian](https://wintik.app/ru/games/index.md): the game database in Russian
+
+## How to play on Mac
+
+- [How to play MECCHA CHAMELEON on Mac](https://wintik.app/games/meccha-chameleon/index.md)
+- [How to play Need for Speed: Most Wanted on Mac](https://wintik.app/games/need-for-speed-most-wanted/index.md)
+- [How to play Counter-Strike 1.6 on Mac](https://wintik.app/games/counter-strike-1-6/index.md)
+- [How to play Half-Life and other GoldSrc games on Mac](https://wintik.app/games/goldsrc/index.md)
+- [How to play Left 4 Dead 2 on Mac](https://wintik.app/games/left-4-dead-2/index.md)
+- [How to play Half-Life 2, Portal 2 and other Source games on Mac](https://wintik.app/games/source/index.md)
+- [How to play Heroes of Might & Magic III HD on Mac](https://wintik.app/games/heroes-of-might-magic-iii-hd-edition/index.md)
+- [How to play Spore on Mac](https://wintik.app/games/spore/index.md)
+- [How to play Age of Empires II: Definitive Edition on Mac](https://wintik.app/games/age-of-empires-ii-definitive-edition/index.md)
+- [How to play Serious Sam 3: BFE on Mac](https://wintik.app/games/serious-sam-3-bfe/index.md)
+- [How to play GTA IV on Mac](https://wintik.app/games/grand-theft-auto-iv-the-complete-edition/index.md)
+- [How to play Command & Conquer Remastered on Mac](https://wintik.app/games/command-conquer-remastered-collection/index.md)
+- [How to play Cossacks 3 on Mac](https://wintik.app/games/cossacks-3/index.md)
+- [Can you play Sleeping Dogs on Mac?](https://wintik.app/games/sleeping-dogs/index.md)
+- [How to play Call of Duty: Modern Warfare 3 on Mac](https://wintik.app/games/call-of-duty-modern-warfare-3-2011/index.md)
+
+## How to play on Mac, in Russian
+
+- [Как играть в MECCHA CHAMELEON на Mac](https://wintik.app/ru/games/meccha-chameleon/index.md)
+- [Как играть в Need for Speed: Most Wanted на Mac](https://wintik.app/ru/games/need-for-speed-most-wanted/index.md)
+- [Как играть в Counter-Strike 1.6 на Mac](https://wintik.app/ru/games/counter-strike-1-6/index.md)
+- [Как играть в Half-Life и другие игры на GoldSrc на Mac](https://wintik.app/ru/games/goldsrc/index.md)
+- [Как играть в Left 4 Dead 2 на Mac](https://wintik.app/ru/games/left-4-dead-2/index.md)
+- [Как играть в Half-Life 2, Portal 2 и другие игры на Source на Mac](https://wintik.app/ru/games/source/index.md)
+- [Как играть в Heroes of Might & Magic III HD на Mac](https://wintik.app/ru/games/heroes-of-might-magic-iii-hd-edition/index.md)
+- [Как играть в Spore на Mac](https://wintik.app/ru/games/spore/index.md)
+- [Как играть в Age of Empires II: Definitive Edition на Mac](https://wintik.app/ru/games/age-of-empires-ii-definitive-edition/index.md)
+- [Как играть в Serious Sam 3: BFE на Mac](https://wintik.app/ru/games/serious-sam-3-bfe/index.md)
+- [Как играть в GTA IV на Mac](https://wintik.app/ru/games/grand-theft-auto-iv-the-complete-edition/index.md)
+- [Как играть в Command & Conquer Remastered на Mac](https://wintik.app/ru/games/command-conquer-remastered-collection/index.md)
+- [Как играть в Cossacks 3 на Mac](https://wintik.app/ru/games/cossacks-3/index.md)
+- [Можно ли играть в Sleeping Dogs на Mac](https://wintik.app/ru/games/sleeping-dogs/index.md)
+- [Как играть в Call of Duty: Modern Warfare 3 на Mac](https://wintik.app/ru/games/call-of-duty-modern-warfare-3-2011/index.md)

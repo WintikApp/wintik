@@ -1,0 +1,37 @@
+{
+ "name": "Wintik",
+ "short_name": "Wintik",
+ "description": "Программа для запуска Windows-игр на Mac с чипом Apple.",
+ "lang": "ru",
+ "start_url": "./ru/",
+ "scope": "./",
+ "display": "browser",
+ "background_color": "#0b0d12",
+ "theme_color": "#0b0d12",
+ "icons": [
+  {
+   "src": "assets/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "assets/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
