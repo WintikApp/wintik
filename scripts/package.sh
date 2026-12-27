@@ -78,6 +78,13 @@ codesign --force "$@" --entitlements scripts/x87.plist "$APP/Contents/Helpers/so
 codesign --force "$@" "$APP/Contents/Resources/engine-fixes/ntdll.so"
 codesign --force "$@" --entitlements scripts/entitlements.plist "$APP"
 codesign --verify --strict "$APP"
+if [ -n "${NOTARY_PROFILE:-}" ]; then
+  # The app carries its own ticket, so its first start needs no internet connection.
+  ditto -c -k --keepParent "$APP" dist/app.zip
+  xcrun notarytool submit dist/app.zip --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$APP"
+  rm dist/app.zip
+fi
 
 # dmgbuild writes the window layout (background, icon positions) without driving Finder.
 TOOLS=.build/dmgbuild
