@@ -39,6 +39,7 @@ Not every game does. Unless noted, these were started and played by a person on 
 | Counter-Strike 1.6 | Great |
 | Grand Theft Auto IV: The Complete Edition | Runs, but lags on the M1 Mac with 16 GB we tested on. Newer Macs aren't tested. Rockstar's launcher opens first |
 | Heroes of Might & Magic III: HD Edition | Great |
+| 93, Kuindzhi | Works with sound, on low graphics settings on our M1 Mac |
 | Left 4 Dead 2 | Great |
 | MECCHA CHAMELEON | Great, online too |
 | Need for Speed: Most Wanted (2012) | Great, with the speed-up. Needs an EA account |

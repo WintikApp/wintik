@@ -39,6 +39,7 @@
 | Counter-Strike 1.6 | Отлично |
 | Grand Theft Auto IV: The Complete Edition | Запускается, но на нашем Mac с M1 и 16 ГБ подтормаживает. На более мощных не проверяли. Сначала откроется лаунчер Rockstar |
 | Heroes of Might & Magic III: HD Edition | Отлично |
+| Куинджи, 93 (93, Kuindzhi) | Работает со звуком, на нашем Mac с M1 на низких настройках графики |
 | Left 4 Dead 2 | Отлично |
 | MECCHA CHAMELEON | Отлично, по сети тоже |
 | Need for Speed: Most Wanted (2012) | Отлично, с ускорением. Нужен аккаунт EA |
