@@ -43,8 +43,6 @@ Does it run differently for you? [Tell us](https://docs.google.com/forms/d/e/1FA
 
 - [Report a problem](https://docs.google.com/forms/d/e/1FAIpQLSeG0TjnK33iIFJumfnLEB7dr2ecZZHVikY5TwZ7kv_WIftmIQ/viewform?usp=pp_url&hl=en)
 - [GitHub](https://github.com/WintikApp/wintik)
-- [TikTok](https://www.tiktok.com/@wintik_app)
-- [YouTube Shorts](https://www.youtube.com/@wintik_app)
 - [Ko-fi](https://ko-fi.com/wintik)
 
 Wintik is not affiliated with CodeWeavers, Parallels, Valve, Apple or Microsoft. CrossOver, Parallels Desktop, Steam, Mac and Windows belong to their respective owners.

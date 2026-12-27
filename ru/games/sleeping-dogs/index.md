@@ -30,8 +30,6 @@
 
 - [Сообщить о проблеме](https://docs.google.com/forms/d/e/1FAIpQLSeionuhaJLDPrzxF7wu4szXbL81Cla8swRx1PzjM8gPNBS6oQ/viewform?usp=pp_url&hl=ru)
 - [GitHub](https://github.com/WintikApp/wintik)
-- [TikTok](https://www.tiktok.com/@wintik_app)
-- [YouTube Shorts](https://www.youtube.com/@wintik_app)
 - [Ko-fi](https://ko-fi.com/wintik)
 
 Wintik не связан с CodeWeavers, Parallels, Valve, Apple и Microsoft. CrossOver, Parallels Desktop, Steam, Mac и Windows принадлежат своим владельцам.
