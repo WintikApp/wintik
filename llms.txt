@@ -28,6 +28,7 @@ Wintik is a free alternative to CrossOver. Install the Windows version of Steam 
 - [How to play Cossacks 3 on Mac](https://wintik.app/games/cossacks-3/index.md)
 - [Can you play Sleeping Dogs on Mac?](https://wintik.app/games/sleeping-dogs/index.md)
 - [How to play Call of Duty: Modern Warfare 3 on Mac](https://wintik.app/games/call-of-duty-modern-warfare-3-2011/index.md)
+- [How to play Contraband Police on Mac](https://wintik.app/games/contraband-police/index.md)
 
 ## How to play on Mac, in Russian
 
@@ -46,3 +47,4 @@ Wintik is a free alternative to CrossOver. Install the Windows version of Steam 
 - [Как играть в Cossacks 3 на Mac](https://wintik.app/ru/games/cossacks-3/index.md)
 - [Можно ли играть в Sleeping Dogs на Mac](https://wintik.app/ru/games/sleeping-dogs/index.md)
 - [Как играть в Call of Duty: Modern Warfare 3 на Mac](https://wintik.app/ru/games/call-of-duty-modern-warfare-3-2011/index.md)
+- [Как играть в Contraband Police на Mac](https://wintik.app/ru/games/contraband-police/index.md)
