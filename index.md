@@ -32,7 +32,7 @@ Not every game will work. Here is the honest picture, so you don’t waste your 
 
 ### Maybe
 
-- **Newer DirectX 12 games**: Support is experimental and we haven’t tested it with games yet. You’ll need a free file from Apple’s website, and Wintik shows you which one.
+- **Newer DirectX 12 games**: Support is experimental. So far we’ve tested it with one game, 93, Kuindzhi. You’ll need a free file from Apple’s website, and Wintik shows you which one.
 - **Regular Windows programs**: You can add them, but Wintik is made for games.
 
 ### Not yet

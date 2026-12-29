@@ -6,7 +6,7 @@
 
 | Игра | На чём проверили | Как идёт |
 | --- | --- | --- |
-| **[Куинджи, 93](https://store.steampowered.com/app/4275420/)**<br>[Как играть на Mac](https://wintik.app/ru/games/93-kuindzhi/index.md) | Mac с чипом M1, 16 ГБ памяти. Проверка: декабрь 2026 | **Работает**. На низких настройках графики, звук есть |
+| **[Куинджи, 93](https://store.steampowered.com/app/4275420/)**<br>[Как играть на Mac](https://wintik.app/ru/games/93-kuindzhi/index.md) | Mac с чипом M1, 16 ГБ памяти. Проверка: декабрь 2026 | **Работает**. С DirectX 12 и на низких настройках графики, звук есть. Нужны Wintik 0.1.21 и файл Apple |
 | **[Age of Empires II: Definitive Edition](https://store.steampowered.com/app/813780/)**<br>[Как играть на Mac](https://wintik.app/ru/games/age-of-empires-ii-definitive-edition/index.md) | Mac с чипом M1, 16 ГБ памяти. С мая 2026 года есть и официальная версия для Mac, ей нужна macOS 15.7. Проверка: декабрь 2026 | **Отлично**. Без тормозов, звук есть. С ускорением от Wintik играйте только в одиночном режиме: в онлайне есть риск потерять аккаунт |
 | **[Call of Duty: Modern Warfare 3 (2011)](https://store.steampowered.com/app/42680/)**<br>[Как играть на Mac](https://wintik.app/ru/games/call-of-duty-modern-warfare-3-2011/index.md) | Mac с чипом M1, 16 ГБ памяти. Сетевую игру не проверяли. Modern Warfare III 2023 года это другая игра. Проверка: декабрь 2026 | **Работает**. Проверили кампанию, ускорение не нужно |
 | **[Command & Conquer Generals Zero Hour](https://store.steampowered.com/app/2732960/)** | Mac mini с чипом M2 Pro, 16 ГБ памяти. Сами мы её не запускали. Проверка: декабрь 2026 | **Работает**. Так ответил один игрок, без подробностей про звук и скорость |

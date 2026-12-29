@@ -2,7 +2,7 @@
 
 **Works**
 
-With Wintik. On a Mac with an M1 chip, 93, Kuindzhi runs on low graphics settings, and sound works.
+With Wintik. On a Mac with an M1 chip, 93, Kuindzhi runs with DirectX 12 on low graphics settings, and sound works.
 
 [The game on Steam](https://store.steampowered.com/app/4275420/)
 
@@ -14,11 +14,14 @@ No. On Steam the game is only out for Windows 10 and 11, and it’s free. Wintik
 
 1. **Download Wintik**: Drag it to Applications, like any other Mac app.
 2. **Install Steam**: Press one button and sign in to your account. Wintik downloads everything it needs by itself.
-3. **Play**: Download a game in Steam. It shows up in Wintik, and all that’s left is to press Play. Set the graphics quality to low in the game’s settings.
+3. **Play**: Download a game in Steam. It shows up in Wintik, and all that’s left is to press Play. Before the first start, open Wintik’s settings, find DirectX 12 and add Apple’s free file: it says there which one you need and where to get it. In the game itself, set the graphics quality to low.
 
 ## Good to know
 
 - Mac with an M1 chip, 16 GB of memory. Tested: December 2026
+- You need Wintik 0.1.21 or later. Once Apple’s file is added, DirectX 12 turns on by itself for this game.
+- Without Apple’s file the game starts, but from the task “Find Stepan” on almost everything outdoors is black. With DirectX 12 the lighting is right.
+- The opening videos may stutter on the first start while the game prepares its graphics. There was no lag at the start of the level. We haven’t played it to the end.
 - The game is demanding: Steam lists 16 GB of memory and an RTX 3050 laptop graphics card as the minimum.
 - We haven’t tested it on medium or high settings, or on newer Apple chips.
 
